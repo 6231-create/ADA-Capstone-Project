@@ -1,0 +1,93 @@
+==============================================================================
+INTELLIGENT COURIER PLANNING SYSTEM - EXECUTION TRACE
+==============================================================================
+
+[PHASE 1] PROBLEM SETUP & GRAPH REPRESENTATION
+  Depot Node       : D0
+  Total Nodes      : 8
+  Incoming Parcels : 10
+  Vehicle Capacity : 20 kg
+
+  Customer Road Graph (Adjacency List):
+  C1 [Downtown Plaza]: D0 (3.2 km), C4 (4.6 km), C7 (2.1 km), C2 (4.5 km)
+  C2 [Tech Park]: D0 (4.0 km), C3 (3.8 km), C7 (3.3 km), C1 (4.5 km)
+  C3 [Harbor Warehouse]: C2 (3.8 km), C5 (4.4 km), C6 (3.1 km)
+  C4 [University Campus]: D0 (3.6 km), C1 (4.6 km), C5 (3.7 km)
+  C5 [Midtown Market]: D0 (3.1 km), C3 (4.4 km), C4 (3.7 km), C6 (3.4 km)
+  C6 [Suburban Heights]: C3 (3.1 km), C5 (3.4 km)
+  C7 [Medical District]: C1 (2.1 km), C2 (3.3 km)
+  D0 [Central Depot]: C1 (3.2 km), C2 (4.0 km), C4 (3.6 km), C5 (3.1 km)
+
+[PHASE 2A] PARCEL PRIORITIZATION (MERGE SORT: Priority DESC, Deadline ASC)
+  ID    Dest   Wt(kg)  Value Priority Deadline(h)  Description
+  ------------------------------------------------------------------------
+  P01   C7          4     45        5           2  Lab Diagnostics Kit
+  P02   C2          6     50        5           3  Server Rack Module
+  P10   C5          4     36        4           3  Pharmacy Order
+  P05   C4          5     40        4           3  Microscope Optics
+  P03   C1          3     30        4           4  Legal Contracts
+  P08   C2          3     28        4           4  Network Switch
+  P06   C5          2     22        3           5  Bakery Supplies
+  P04   C3          8     55        3           6  Industrial Valves
+  P09   C1          5     32        2           7  Office Stationery
+  P07   C6          7     48        2           8  Home Appliance
+
+[PHASE 2B] OPTIMIZED PACKING PLAN (0/1 KNAPSACK DYNAMIC PROGRAMMING)
+  DP Table (rows = items after sorting, cols = weight capacity 0..W):
+  Item \ Cap |   0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15  16  17  18  19  20
+  ------------------------------------------------------------------------------------------------
+  0 (none)   |   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+  1 (P01)    |   0   0   0   0  45  45  45  45  45  45  45  45  45  45  45  45  45  45  45  45  45
+  2 (P02)    |   0   0   0   0  45  45  50  50  50  50  95  95  95  95  95  95  95  95  95  95  95
+  3 (P10)    |   0   0   0   0  45  45  50  50  81  81  95  95  95  95 131 131 131 131 131 131 131
+  4 (P05)    |   0   0   0   0  45  45  50  50  81  85  95  95  95 121 131 135 135 135 135 171 171
+  5 (P03)    |   0   0   0  30  45  45  50  75  81  85  95 111 115 125 131 135 151 161 165 171 171
+  6 (P08)    |   0   0   0  30  45  45  58  75  81  85 103 111 115 125 139 143 153 161 165 179 189
+  7 (P06)    |   0   0  22  30  45  52  67  75  81  97 103 111 125 133 139 147 161 165 175 183 189
+  8 (P04)    |   0   0  22  30  45  52  67  75  81  97 103 111 125 133 139 147 161 165 175 183 189
+  9 (P09)    |   0   0  22  30  45  52  67  75  81  97 103 111 125 133 139 147 161 165 175 183 189
+  10 (P07)   |   0   0  22  30  45  52  67  75  81  97 103 111 125 133 139 147 161 165 175 183 189
+
+  Selected Parcels (5 items):
+    - P01 -> C7 | weight=4 kg, value=45, priority=5, deadline=2h (Lab Diagnostics Kit)
+    - P02 -> C2 | weight=6 kg, value=50, priority=5, deadline=3h (Server Rack Module)
+    - P10 -> C5 | weight=4 kg, value=36, priority=4, deadline=3h (Pharmacy Order)
+    - P03 -> C1 | weight=3 kg, value=30, priority=4, deadline=4h (Legal Contracts)
+    - P08 -> C2 | weight=3 kg, value=28, priority=4, deadline=4h (Network Switch)
+  Packing Summary: Total Weight = 20/20 kg | Total Value = 189
+  Deferred Parcels (next trip): P05 (5 kg, val=40), P06 (2 kg, val=22), P04 (8 kg, val=55), P09 (5 kg, val=32), P07 (7 kg, val=48)
+
+[PHASE 3A] DIJKSTRA'S SHORTEST PATHS FROM DEPOT (D0)
+  D0 -> C1: 3.2 km | Path: D0 -> C1
+  D0 -> C2: 4.0 km | Path: D0 -> C2
+  D0 -> C3: 7.5 km | Path: D0 -> C5 -> C3
+  D0 -> C4: 3.6 km | Path: D0 -> C4
+  D0 -> C5: 3.1 km | Path: D0 -> C5
+  D0 -> C6: 6.5 km | Path: D0 -> C5 -> C6
+  D0 -> C7: 5.3 km | Path: D0 -> C1 -> C7
+
+[PHASE 3B] ORDERED DELIVERY ROUTE (NEAREST-NEIGHBOR TSP APPROXIMATION)
+  Required Stops : C1, C2, C5, C7
+  Final Sequence : D0 -> C5 -> C1 -> C7 -> C2 -> D0
+
+  Route Leg Breakdown:
+    Leg 1: D0 -> C5 (3.1 km via D0 -> C5) [Deliver: P10]
+    Leg 2: C5 -> C1 (6.3 km via C5 -> D0 -> C1) [Deliver: P03]
+    Leg 3: C1 -> C7 (2.1 km via C1 -> C7) [Deliver: P01]
+    Leg 4: C7 -> C2 (3.3 km via C7 -> C2) [Deliver: P02, P08]
+    Leg 5: C2 -> D0 (4.0 km via C2 -> D0) [Return to Depot]
+
+  TOTAL ROUTE LENGTH: 18.8 km
+==============================================================================
+
+==============================================================================================
+PHASE 4: PERFORMANCE TESTING ACROSS MULTIPLE INPUT SIZES
+==============================================================================================
+Dataset                        Stops  Sort(ms)    DP(ms)  Dijk(ms)   TSP(ms)  Total(ms)
+----------------------------------------------------------------------------------------------
+Tiny (N=20, V=10, W=30)            8     0.084     0.142     0.228     0.080      0.535
+Small (N=100, V=30, W=100)        19     0.403     1.621     1.329     0.167      3.521
+Medium (N=500, V=100, W=300)      67     2.384    24.656    16.380     0.932     44.353
+Large (N=1500, V=250, W=600)     170     7.813   142.959    86.292     4.044    241.107
+XLarge (N=3000, V=500, W=1000)   315    14.795   405.683   309.611    17.007    747.096
+==============================================================================================
